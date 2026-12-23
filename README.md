@@ -147,7 +147,9 @@ In the search box:
 
 | Key | Action |
 |---|---|
-| `tab` | switch between playlists and artists |
+| `tab` | switch between playlists, artists and tracks |
+| `y` (player) | copy the playing track as an `@spotify` line |
+| `ctrl+y` (track lists) | copy the selected track as an `@spotify` line |
 | `enter` (with text) | search Spotify |
 | `enter` (empty, playlist mode) | list your own playlists |
 | `enter` (empty, album mode) | search for the artist currently playing |
@@ -225,6 +227,7 @@ pin it, or to `"none"` to always get whatever Spotify considers the canonical na
 ```
 spotine -p          browse playlists (default)
 spotine -a          browse artists and albums
+spotine -t          search single tracks
 spotine --version   print version
 spotine --logout    remove stored token
 spotine --debug     enable debug logging

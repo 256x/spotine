@@ -69,13 +69,15 @@ var helpItems = []string{
 	"k/↑/0 volume +5",
 	"j/↓/9 volume -5",
 	"S     toggle shuffle",
+	"y     copy track @spotify",
 	"?     key bindings",
 	"q     quit",
 	"",
 	"in the picker:",
 	"type  filter the list",
 	"↑↓    move",
-	"tab   playlists ↔ artists",
+	"tab   playlist/artist/track",
+	"^y    copy track @spotify",
 	"esc   go back / close",
 	"",
 	"any key to close",
@@ -218,17 +220,19 @@ func (m model) base() string {
 // modeLabel titles the picker. It names the mode rather than the rows, so the
 // title stays meaningful on the empty search screen and says what tab toggles.
 func (m model) modeLabel() string {
-	if m.mode == modeAlbum {
+	switch m.mode {
+	case modeAlbum:
 		return "artist mode"
+	case modeTrack:
+		return "track mode"
 	}
 	return "playlist mode"
 }
 
 func (m model) renderQuery() string {
-	other := "artist mode"
-	if m.mode == modeAlbum {
-		other = "playlist mode"
-	}
+	next := m
+	next.mode = m.mode.toggled()
+	other := next.modeLabel()
 	enterLabel := "search"
 	if m.mode == modePlaylist && m.query == "" {
 		enterLabel = "my playlists"
@@ -238,6 +242,9 @@ func (m model) renderQuery() string {
 		[]string{"tab", other},
 		[]string{"esc", "close"},
 	)
+	if s := m.currentStatus(); s != "" {
+		hints = styleAccent.Render(s)
+	}
 	popup := renderPopupBox(m.modeLabel(), nil, nil, -1, -1, m.query, true, m.width, m.height)
 	return overlay(hints, popup, m.width, m.height)
 }
@@ -254,8 +261,20 @@ func (m model) renderResults() string {
 	}
 	hints := renderHints([]string{"↑↓", "move"}, []string{"enter", next}, []string{"esc", "back"})
 
+	if m.mode == modeTrack {
+		hints = renderHints([]string{"↑↓", "move"}, []string{"enter", "play"}, []string{"^y", "copy"}, []string{"esc", "back"})
+	}
+	if s := m.currentStatus(); s != "" {
+		hints = styleAccent.Render(s)
+	}
+
 	var items, rightLabels []string
-	if m.mode == modeAlbum {
+	if m.mode == modeTrack {
+		for _, t := range m.visibleFoundTracks() {
+			items = append(items, t.Name)
+			rightLabels = append(rightLabels, runewidth.Truncate(strings.Join(t.Artists, ", "), 20, "…"))
+		}
+	} else if m.mode == modeAlbum {
 		for _, a := range m.visibleArtists() {
 			items = append(items, a.Name)
 			label := ""
@@ -335,7 +354,10 @@ func (m model) renderTracks() string {
 		return overlay(m.base(), popup, m.width, m.height)
 	}
 
-	hints := renderHints([]string{"↑↓", "move"}, []string{"enter", "play"}, []string{"esc", "albums"})
+	hints := renderHints([]string{"↑↓", "move"}, []string{"enter", "play"}, []string{"^y", "copy"}, []string{"esc", "albums"})
+	if s := m.currentStatus(); s != "" {
+		hints = styleAccent.Render(s)
+	}
 
 	// Unfiltered, the two mode rows lead the tracks; a filter leaves only matches.
 	var items, rightLabels []string
@@ -398,7 +420,8 @@ func renderPopupBox(title string, items, rightLabels []string, cursor, total int
 	if maxRows < 3 {
 		maxRows = 3
 	}
-	if maxRows > 15 {
+	// A list with a cursor scrolls; the key help has to show in full.
+	if maxRows > 15 && cursor >= 0 {
 		maxRows = 15
 	}
 

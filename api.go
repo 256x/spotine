@@ -23,6 +23,7 @@ type spotifyPlaybackResponse struct {
 	IsPlaying  bool `json:"is_playing"`
 	ProgressMS int  `json:"progress_ms"`
 	Item       *struct {
+		ID         string `json:"id"`
 		Name       string `json:"name"`
 		DurationMS int    `json:"duration_ms"`
 		Artists    []struct {
@@ -66,6 +67,7 @@ func (c *SpotifyClient) GetCurrentPlayback(ctx context.Context) (PlaybackState, 
 	}
 	if r.Item != nil {
 		s.Track = r.Item.Name
+		s.TrackID = r.Item.ID
 		s.DurationMS = r.Item.DurationMS
 		if len(r.Item.Artists) > 0 {
 			s.Artist = r.Item.Artists[0].Name
@@ -301,6 +303,43 @@ func (c *SpotifyClient) SearchArtists(ctx context.Context, query string) ([]Arti
 	return out, nil
 }
 
+// --- Tracks ---
+
+func (c *SpotifyClient) SearchTracks(ctx context.Context, query string) ([]Track, error) {
+	path := fmt.Sprintf("/v1/search?q=%s&type=track&limit=%d",
+		url.QueryEscape(query), cfg.Spotify.searchLimit())
+	var r struct {
+		Tracks struct {
+			Items []struct {
+				Name       string `json:"name"`
+				URI        string `json:"uri"`
+				DurationMS int    `json:"duration_ms"`
+				Album      struct {
+					Name string `json:"name"`
+				} `json:"album"`
+				Artists []struct {
+					Name string `json:"name"`
+				} `json:"artists"`
+			} `json:"items"`
+		} `json:"tracks"`
+	}
+	if err := c.getJSON(ctx, path, &r); err != nil {
+		return nil, err
+	}
+	var out []Track
+	for _, item := range r.Tracks.Items {
+		if item.URI == "" {
+			continue
+		}
+		t := Track{Name: item.Name, URI: item.URI, DurationMS: item.DurationMS, Album: item.Album.Name}
+		for _, a := range item.Artists {
+			t.Artists = append(t.Artists, a.Name)
+		}
+		out = append(out, t)
+	}
+	return out, nil
+}
+
 // --- Albums ---
 
 type albumItem struct {
@@ -479,6 +518,10 @@ func (c *SpotifyClient) TransferPlayback(ctx context.Context, deviceID string) e
 // and continues through the rest of the context.
 func (c *SpotifyClient) PlayContext(ctx context.Context, contextURI, deviceID, offsetURI string) error {
 	body := map[string]any{"context_uri": contextURI}
+	// A single track is not a context; the API takes it as a list of URIs.
+	if trackIDFromURI(contextURI) != "" {
+		body = map[string]any{"uris": []string{contextURI}}
+	}
 	if offsetURI != "" {
 		body["offset"] = map[string]string{"uri": offsetURI}
 	}

@@ -21,6 +21,7 @@ func main() {
 	keysFlag := flag.Bool("keys", false, "show key bindings (used internally with tmux display-popup)")
 	albumFlag := flag.Bool("a", false, "browse artists and albums")
 	playlistFlag := flag.Bool("p", false, "browse playlists (default)")
+	trackFlag := flag.Bool("t", false, "search single tracks")
 	exportFlag := flag.Bool("export", false, "print playlists as Markdown (optionally filtered by a name given as argument)")
 	outFlag := flag.String("o", "", "write export to this file, or one file per playlist if it is a directory")
 	flag.Parse()
@@ -38,8 +39,8 @@ func main() {
 		return
 	}
 
-	if *albumFlag && *playlistFlag {
-		fmt.Fprintln(os.Stderr, "error: -a and -p are mutually exclusive")
+	if (*albumFlag && *playlistFlag) || (*trackFlag && (*albumFlag || *playlistFlag)) {
+		fmt.Fprintln(os.Stderr, "error: -a, -p and -t are mutually exclusive")
 		os.Exit(1)
 	}
 
@@ -80,6 +81,8 @@ func main() {
 	switch {
 	case *albumFlag:
 		mode = modeAlbum
+	case *trackFlag:
+		mode = modeTrack
 	case *playlistFlag:
 		mode = modePlaylist
 	}

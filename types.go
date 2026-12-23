@@ -5,6 +5,7 @@ import "fmt"
 // PlaybackState holds current Spotify playback info.
 type PlaybackState struct {
 	Track         string `json:"track"`
+	TrackID       string `json:"track_id,omitempty"`
 	Artist        string `json:"artist"`
 	ProgressMS    int    `json:"progress_ms"`
 	DurationMS    int    `json:"duration_ms"`

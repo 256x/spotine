@@ -9,11 +9,15 @@ type browseMode int
 const (
 	modePlaylist browseMode = iota
 	modeAlbum
+	modeTrack
 )
 
 func (m browseMode) String() string {
-	if m == modeAlbum {
+	switch m {
+	case modeAlbum:
 		return "album"
+	case modeTrack:
+		return "track"
 	}
 	return "playlist"
 }
@@ -22,18 +26,23 @@ func parseMode(s string) (browseMode, bool) {
 	switch strings.ToLower(strings.TrimSpace(s)) {
 	case "album", "artist", "a":
 		return modeAlbum, true
+	case "track", "song", "t":
+		return modeTrack, true
 	case "playlist", "p":
 		return modePlaylist, true
 	}
 	return modePlaylist, false
 }
 
-// toggled returns the other mode.
+// toggled returns the next mode in the tab cycle.
 func (m browseMode) toggled() browseMode {
-	if m == modeAlbum {
-		return modePlaylist
+	switch m {
+	case modePlaylist:
+		return modeAlbum
+	case modeAlbum:
+		return modeTrack
 	}
-	return modeAlbum
+	return modePlaylist
 }
 
 // stage is the single source of truth for which screen is showing. It replaces

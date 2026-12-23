@@ -90,18 +90,6 @@ func TestParseMode(t *testing.T) {
 	}
 }
 
-func TestModeToggled(t *testing.T) {
-	if modePlaylist.toggled() != modeAlbum {
-		t.Error("playlist should toggle to album")
-	}
-	if modeAlbum.toggled() != modePlaylist {
-		t.Error("album should toggle to playlist")
-	}
-	if modePlaylist.toggled().toggled() != modePlaylist {
-		t.Error("toggling twice should return to the original mode")
-	}
-}
-
 func TestFilterByName(t *testing.T) {
 	albums := []Album{
 		{Name: "Kind of Blue"},

@@ -29,6 +29,7 @@ Start in one:
 spotine        # playlist mode, or whatever default_mode says
 spotine -p     # playlist mode
 spotine -a     # artist mode
+spotine -t     # track mode
 ```
 
 Switch while running: press `tab` in the search box. The choice sticks, including across
@@ -68,7 +69,12 @@ Press `r`. A floating popup appears using your multiplexer's native window.
 **3. Find something**
 
 In playlist mode, press `enter` with no input for your own playlists, or type a word to
-search Spotify. In artist mode, type an artist name. Press `tab` to swap modes.
+search Spotify. In artist mode, type an artist name. Press `tab` to cycle modes.
+
+In track mode, type a track name; `enter` plays the chosen track on its own.
+
+`y` on the player line, or `ctrl+y` in a track list, copies
+`@spotify track <id>` to the clipboard (`xclip` or `wl-copy`).
 
 **4. Select a device**
 

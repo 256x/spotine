@@ -55,6 +55,7 @@ type model struct {
 type resultList struct {
 	playlists []Playlist
 	artists   []Artist
+	tracks    []Track
 	filtered  int // count after filtering, for the scroll indicator
 	cursor    int
 	filter    listFilter
@@ -137,6 +138,15 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.stage = stageQuery
 		} else {
 			m.results = resultList{artists: msg.Artists, filtered: len(msg.Artists)}
+		}
+
+	case foundTracksMsg:
+		m.loading = false
+		if msg.Err != nil {
+			m.setStatus("failed to search tracks: " + msg.Err.Error())
+			m.stage = stageQuery
+		} else {
+			m.results = resultList{tracks: msg.Tracks, filtered: len(msg.Tracks)}
 		}
 
 	case albumsLoadedMsg:
@@ -228,10 +238,17 @@ func (m model) visibleAlbums() []Album {
 	return filterByName(m.albums, m.albumFilter.text, albumName)
 }
 
+func (m model) visibleFoundTracks() []Track {
+	return filterByName(m.results.tracks, m.results.filter.text, trackName)
+}
+
 // resultCount is how many rows the results stage is currently showing.
 func (m model) resultCount() int {
-	if m.mode == modeAlbum {
+	switch m.mode {
+	case modeAlbum:
 		return len(m.visibleArtists())
+	case modeTrack:
+		return len(m.visibleFoundTracks())
 	}
 	return len(m.visiblePlaylists())
 }
@@ -241,6 +258,10 @@ func (m model) resultCount() int {
 func (m model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if m.keysMode {
 		return m, tea.Quit
+	}
+	// A popup has no timer to expire the message, so the next key clears it.
+	if m.selectMode {
+		m.statusMessage = ""
 	}
 	switch m.stage {
 	case stageHelp:
@@ -352,6 +373,9 @@ func (m model) handlePlayerKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "?":
 		return m.openHelp()
 
+	case "y":
+		return m, copyShortcodeCmd(m.playback.TrackID, m.playback.Track)
+
 	case "S":
 		if m, ok := m.requireDevice(); !ok {
 			return m, nil
@@ -425,6 +449,9 @@ func (m model) handleQueryKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	case "enter":
 		query := m.query
+		if query == "" && m.mode == modeTrack {
+			return m, func() tea.Msg { return statusMsg{Text: "type a track name"} }
+		}
 		if query == "" && m.mode == modeAlbum {
 			// Nothing typed: fall back to whoever is playing right now. There
 			// is no scope-free way to list followed artists.
@@ -439,6 +466,9 @@ func (m model) handleQueryKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.stage = stageResults
 		if m.mode == modeAlbum {
 			return m, searchArtists(m.client, query)
+		}
+		if m.mode == modeTrack {
+			return m, searchTracks(m.client, query)
 		}
 		if query == "" {
 			// Playlist mode keeps slp's shortcut: an empty box lists your own.
@@ -470,6 +500,14 @@ func (m model) handleResultsKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if msg.String() == "esc" {
 		return m.back()
 	}
+	if msg.String() == "ctrl+y" && m.mode == modeTrack {
+		tracks := m.visibleFoundTracks()
+		if m.loading || m.results.cursor >= len(tracks) {
+			return m, nil
+		}
+		t := tracks[m.results.cursor]
+		return m, copyShortcodeCmd(trackIDFromURI(t.URI), t.Name)
+	}
 	if m.handleListKey(msg, &m.results.filter, &m.results.cursor, m.resultCount()) {
 		return m, nil
 	}
@@ -490,6 +528,16 @@ func (m model) handleResultsKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.albumCursor = 0
 			m.albumFilter.clear()
 			return m, fetchAlbums(m.client, m.selectedArtist.ID)
+		}
+		if m.mode == modeTrack {
+			tracks := m.visibleFoundTracks()
+			if m.results.cursor >= len(tracks) {
+				return m, nil
+			}
+			m.pendingURI = tracks[m.results.cursor].URI
+			m.pendingOffset = ""
+			m.pendingShuffle = nil
+			return m.enterDeviceStage()
 		}
 		playlists := m.visiblePlaylists()
 		if len(playlists) == 0 {
@@ -557,6 +605,16 @@ func (m model) trackRowCount() int {
 func (m model) handleTracksKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if msg.String() == "esc" {
 		return m.back()
+	}
+	if msg.String() == "ctrl+y" {
+		tracks, i := m.visibleTracks(), m.trackCursor
+		if m.trackFilter.text == "" {
+			i -= 2 // the sequential and shuffle rows
+		}
+		if m.loading || i < 0 || i >= len(tracks) {
+			return m, nil
+		}
+		return m, copyShortcodeCmd(trackIDFromURI(tracks[i].URI), tracks[i].Name)
 	}
 	if m.handleListKey(msg, &m.trackFilter, &m.trackCursor, m.trackRowCount()) {
 		return m, nil

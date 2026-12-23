@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 	"time"
 
@@ -34,6 +35,11 @@ type playlistsLoadedMsg struct {
 type artistsLoadedMsg struct {
 	Artists []Artist
 	Err     error
+}
+
+type foundTracksMsg struct {
+	Tracks []Track
+	Err    error
 }
 
 type albumsLoadedMsg struct {
@@ -96,6 +102,13 @@ func searchArtists(client *SpotifyClient, query string) tea.Cmd {
 	return func() tea.Msg {
 		artists, err := client.SearchArtists(context.Background(), query)
 		return artistsLoadedMsg{Artists: artists, Err: err}
+	}
+}
+
+func searchTracks(client *SpotifyClient, query string) tea.Cmd {
+	return func() tea.Msg {
+		tracks, err := client.SearchTracks(context.Background(), query)
+		return foundTracksMsg{Tracks: tracks, Err: err}
 	}
 }
 
@@ -176,7 +189,7 @@ func openExternalHelp() tea.Cmd {
 		var cmd *exec.Cmd
 		switch {
 		case os.Getenv("TMUX") != "":
-			cmd = exec.Command("tmux", "display-popup", "-E", "-w", "50", "-h", "18", exe, "--keys")
+			cmd = exec.Command("tmux", "display-popup", "-E", "-w", "50", "-h", strconv.Itoa(len(helpItems)+6), exe, "--keys")
 		case os.Getenv("ZELLIJ") != "":
 			cmd = exec.Command("zellij", "run", "--floating", "--close-on-exit", "--", exe, "--keys")
 		}
@@ -194,8 +207,11 @@ func openExternalSelect(client *SpotifyClient, mode browseMode) tea.Cmd {
 	return func() tea.Msg {
 		exe := exePath()
 		modeFlag := "-p"
-		if mode == modeAlbum {
+		switch mode {
+		case modeAlbum:
 			modeFlag = "-a"
+		case modeTrack:
+			modeFlag = "-t"
 		}
 		var cmd *exec.Cmd
 		switch {
