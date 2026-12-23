@@ -17,10 +17,9 @@
 # --- icons ---
 # defaults use Nerd Fonts (nf-md-*); change to plain text if unavailable
 [icons]
-# play    = "▶"
-# pause   = "⏸"
-# volume  = "V"
-# shuffle = "S"
+# pause      = "⏸"
+# shuffle    = "S"
+# sequential = "-"
 
 # --- spotify ---
 # client_id and client_secret can be set here instead of env vars

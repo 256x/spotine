@@ -29,10 +29,9 @@ type ThemeConfig struct {
 }
 
 type IconsConfig struct {
-	Play    string `toml:"play"`
-	Pause   string `toml:"pause"`
-	Volume  string `toml:"volume"`
-	Shuffle string `toml:"shuffle"`
+	Pause      string `toml:"pause"`
+	Shuffle    string `toml:"shuffle"`
+	Sequential string `toml:"sequential"`
 }
 
 type SpotifyConfig struct {
@@ -152,10 +151,9 @@ func defaultConfig() Config {
 			Name: "terminal",
 		},
 		Icons: IconsConfig{
-			Play:    "󰐊",
-			Pause:   "󰏤",
-			Volume:  "󰕾",
-			Shuffle: "󰒝",
+			Pause:      "󰏤",
+			Shuffle:    "󰒝",
+			Sequential: "󰒞",
 		},
 		Spotify: SpotifyConfig{
 			RedirectURI: "http://127.0.0.1:8888/callback",

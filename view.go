@@ -121,9 +121,8 @@ func (m model) currentStatus() string {
 }
 
 // clampLine cuts a rendered line to the pane width. The pieces below are sized
-// independently, and in a very narrow pane the fixed ones — the icons, the
-// volume and shuffle readout — can exceed the width on their own. Without this
-// the line wraps and the single-line pane becomes two.
+// independently, and in a very narrow pane the fixed icon alone can exceed the
+// width. Without this the line wraps and the single-line pane becomes two.
 func clampLine(line string, width int) string {
 	if width <= 0 {
 		return ""
@@ -147,27 +146,19 @@ func playerLine(s PlaybackState, width int, status string) string {
 			styleDim.Render(" no active playback — [r] select")
 	}
 
-	playSymbol := styleAccent.Render(cfg.Icons.Play)
-	if !s.Playing {
-		playSymbol = styleAccent.Render(cfg.Icons.Pause)
-	}
-
-	shuffleChar := "-"
+	// The left icon is the play order; whether it is playing shows in the
+	// gradient on the text.
+	icon := cfg.Icons.Sequential
 	if s.Shuffle {
-		shuffleChar = "+"
-	}
-	right := styleDim.Render(fmt.Sprintf(" %s:%s", cfg.Icons.Shuffle, shuffleChar))
-	if s.VolumePercent != nil {
-		right = styleDim.Render(fmt.Sprintf(" %s:%d", cfg.Icons.Volume, *s.VolumePercent)) + right
+		icon = cfg.Icons.Shuffle
 	}
 
-	prefix := playSymbol + " "
+	prefix := styleAccent.Render(icon) + " "
 	prefixW := lipgloss.Width(prefix)
-	rightW := lipgloss.Width(right)
-	available := width - prefixW - rightW
+	available := width - prefixW
 
 	if available < 4 {
-		return prefix + runewidth.Truncate(s.Track, available, "…") + right
+		return prefix + runewidth.Truncate(s.Track, available, "…")
 	}
 
 	text := s.Track + " @ " + s.Artist + " "
@@ -190,12 +181,11 @@ func playerLine(s PlaybackState, width int, status string) string {
 
 	bar, filledW := progressBarChars(s.ProgressMS, s.DurationMS, barWidth)
 	if s.Playing {
-		return prefix + grad.Render(text+bar) + right
+		return prefix + grad.Render(text+bar)
 	}
 	return prefix + text +
 		styleAccent.Render(bar[:filledW]) +
-		styleDim.Render(bar[filledW:]) +
-		right
+		styleDim.Render(bar[filledW:])
 }
 
 // progressBarChars returns the bar as a plain string and the number of filled characters.

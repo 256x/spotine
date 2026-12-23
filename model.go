@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"sort"
 	"time"
@@ -395,7 +396,7 @@ func (m model) adjustVolume(delta int) (model, tea.Cmd) {
 		if err := client.SetVolume(context.Background(), deviceID, newVol); err != nil {
 			return apiErrorMsg{Err: err}
 		}
-		return nil
+		return statusMsg{Text: fmt.Sprintf("vol %d%%", newVol)}
 	}
 }
 

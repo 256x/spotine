@@ -272,10 +272,9 @@ Defaults use Nerd Fonts glyphs. If Nerd Fonts is not available, set plain text f
 
 ```toml
 [icons]
-play    = "▶"
-pause   = "⏸"
-volume  = "V"
-shuffle = "S"
+pause      = "⏸"
+shuffle    = "S"
+sequential = "-"
 ```
 
 ---
@@ -284,7 +283,7 @@ shuffle = "S"
 
 Volume control requires a Spotify Premium device that supports it.
 If the active device doesn't support volume, `j` / `k` (or `0` / `9`) will show a status message instead.
-The volume indicator is hidden automatically on unsupported devices.
+The volume is not shown on the player line; it appears for a few seconds after each change.
 
 ---
 

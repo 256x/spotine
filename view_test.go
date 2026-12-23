@@ -7,7 +7,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
-// The fixed parts of the line — icons, volume and shuffle — are sized
+// The fixed parts of the line — icons — are sized
 // independently of the track text, and in a narrow pane they can exceed the
 // width on their own. A single-line pane that wraps becomes two lines.
 func TestPlayerLineFitsWidth(t *testing.T) {
@@ -16,7 +16,7 @@ func TestPlayerLineFitsWidth(t *testing.T) {
 	saved := cfg
 	defer func() { cfg = saved }()
 	cfg = defaultConfig()
-	cfg.Icons = IconsConfig{Play: "▶", Pause: "⏸", Volume: "V", Shuffle: "S"}
+	cfg.Icons = IconsConfig{Pause: "⏸", Shuffle: "S", Sequential: "-"}
 
 	vol := 60
 	states := []PlaybackState{

@@ -192,7 +192,7 @@ Config file: `~/.config/spotine/config.toml`
 
 [icons]
 # plain text fallback if Nerd Fonts unavailable
-# play = "▶"  pause = "⏸"  volume = "V"  shuffle = "S"
+# pause = "⏸"  shuffle = "S"  sequential = "-"
 
 [spotify]
 # client_id     = ""          # alternative to SPOTIFY_CLIENT_ID env var
