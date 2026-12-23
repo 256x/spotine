@@ -313,6 +313,9 @@ func (m model) renderAlbums() string {
 	}
 
 	hints := renderHints([]string{"↑↓", "move"}, []string{"enter", "tracks"}, []string{"^y", "copy"}, []string{"esc", "artists"})
+	if s := m.currentStatus(); s != "" {
+		hints = styleAccent.Render(s)
+	}
 
 	albums := m.visibleAlbums()
 	items := make([]string, len(albums))
