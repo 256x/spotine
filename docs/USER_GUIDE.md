@@ -73,8 +73,8 @@ search Spotify. In artist mode, type an artist name. Press `tab` to cycle modes.
 
 In track mode, type a track name; `enter` plays the chosen track on its own.
 
-`y` on the player line, or `ctrl+y` in a track list, copies
-`@spotify track <id>` to the clipboard (`xclip` or `wl-copy`).
+`y` on the player line copies the playing track, and `ctrl+y` in a list copies the
+selected track, album, artist or playlist, as `@spotify <kind> <id>` to the clipboard (`xclip` or `wl-copy`).
 
 **4. Select a device**
 

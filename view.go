@@ -77,7 +77,7 @@ var helpItems = []string{
 	"type  filter the list",
 	"↑↓    move",
 	"tab   playlist/artist/track",
-	"^y    copy track @spotify",
+	"^y    copy @spotify (lists)",
 	"esc   go back / close",
 	"",
 	"any key to close",
@@ -259,11 +259,7 @@ func (m model) renderResults() string {
 	if m.mode == modeAlbum {
 		next = "albums"
 	}
-	hints := renderHints([]string{"↑↓", "move"}, []string{"enter", next}, []string{"esc", "back"})
-
-	if m.mode == modeTrack {
-		hints = renderHints([]string{"↑↓", "move"}, []string{"enter", "play"}, []string{"^y", "copy"}, []string{"esc", "back"})
-	}
+	hints := renderHints([]string{"↑↓", "move"}, []string{"enter", next}, []string{"^y", "copy"}, []string{"esc", "back"})
 	if s := m.currentStatus(); s != "" {
 		hints = styleAccent.Render(s)
 	}
@@ -316,7 +312,7 @@ func (m model) renderAlbums() string {
 		return overlay(m.base(), popup, m.width, m.height)
 	}
 
-	hints := renderHints([]string{"↑↓", "move"}, []string{"enter", "tracks"}, []string{"esc", "artists"})
+	hints := renderHints([]string{"↑↓", "move"}, []string{"enter", "tracks"}, []string{"^y", "copy"}, []string{"esc", "artists"})
 
 	albums := m.visibleAlbums()
 	items := make([]string, len(albums))

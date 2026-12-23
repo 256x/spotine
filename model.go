@@ -374,7 +374,11 @@ func (m model) handlePlayerKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.openHelp()
 
 	case "y":
-		return m, copyShortcodeCmd(m.playback.TrackID, m.playback.Track)
+		uri := ""
+		if m.playback.TrackID != "" {
+			uri = "spotify:track:" + m.playback.TrackID
+		}
+		return m, copyShortcodeCmd(uri, m.playback.Track)
 
 	case "S":
 		if m, ok := m.requireDevice(); !ok {
@@ -500,13 +504,22 @@ func (m model) handleResultsKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if msg.String() == "esc" {
 		return m.back()
 	}
-	if msg.String() == "ctrl+y" && m.mode == modeTrack {
-		tracks := m.visibleFoundTracks()
-		if m.loading || m.results.cursor >= len(tracks) {
+	if msg.String() == "ctrl+y" {
+		i := m.results.cursor
+		if m.loading || i >= m.resultCount() {
 			return m, nil
 		}
-		t := tracks[m.results.cursor]
-		return m, copyShortcodeCmd(trackIDFromURI(t.URI), t.Name)
+		switch m.mode {
+		case modeTrack:
+			t := m.visibleFoundTracks()[i]
+			return m, copyShortcodeCmd(t.URI, t.Name)
+		case modeAlbum:
+			a := m.visibleArtists()[i]
+			return m, copyShortcodeCmd(a.URI, a.Name)
+		default:
+			p := m.visiblePlaylists()[i]
+			return m, copyShortcodeCmd(p.URI, p.Name)
+		}
 	}
 	if m.handleListKey(msg, &m.results.filter, &m.results.cursor, m.resultCount()) {
 		return m, nil
@@ -559,6 +572,13 @@ func (m model) handleResultsKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 func (m model) handleAlbumsKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if msg.String() == "esc" {
 		return m.back()
+	}
+	if msg.String() == "ctrl+y" {
+		albums := m.visibleAlbums()
+		if m.loading || m.albumCursor >= len(albums) {
+			return m, nil
+		}
+		return m, copyShortcodeCmd(albums[m.albumCursor].URI, albums[m.albumCursor].Name)
 	}
 	if m.handleListKey(msg, &m.albumFilter, &m.albumCursor, len(m.visibleAlbums())) {
 		return m, nil
@@ -614,7 +634,7 @@ func (m model) handleTracksKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if m.loading || i < 0 || i >= len(tracks) {
 			return m, nil
 		}
-		return m, copyShortcodeCmd(trackIDFromURI(tracks[i].URI), tracks[i].Name)
+		return m, copyShortcodeCmd(tracks[i].URI, tracks[i].Name)
 	}
 	if m.handleListKey(msg, &m.trackFilter, &m.trackCursor, m.trackRowCount()) {
 		return m, nil

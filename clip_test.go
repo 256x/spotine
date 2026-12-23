@@ -2,13 +2,19 @@ package main
 
 import "testing"
 
-func TestTrackShortcode(t *testing.T) {
-	want := "@spotify track abc123"
-	if got := trackShortcode(trackIDFromURI("spotify:track:abc123")); got != want {
-		t.Errorf("got %q, want %q", got, want)
-	}
-	if got := trackIDFromURI("spotify:local:a:b:c:1"); got != "" {
-		t.Errorf("local file gave ID %q", got)
+func TestShortcode(t *testing.T) {
+	for uri, want := range map[string]string{
+		"spotify:track:abc123":   "@spotify track abc123",
+		"spotify:album:abc123":   "@spotify album abc123",
+		"spotify:artist:abc123":  "@spotify artist abc123",
+		"spotify:playlist:abc12": "@spotify playlist abc12",
+		"spotify:local:a:b:c:1":  "",
+		"spotify:track:":         "",
+		"":                       "",
+	} {
+		if got := shortcode(uri); got != want {
+			t.Errorf("%q: got %q, want %q", uri, got, want)
+		}
 	}
 }
 

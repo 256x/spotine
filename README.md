@@ -149,7 +149,7 @@ In the search box:
 |---|---|
 | `tab` | switch between playlists, artists and tracks |
 | `y` (player) | copy the playing track as an `@spotify` line |
-| `ctrl+y` (track lists) | copy the selected track as an `@spotify` line |
+| `ctrl+y` (lists) | copy the selected track, album, artist or playlist as an `@spotify` line |
 | `enter` (with text) | search Spotify |
 | `enter` (empty, playlist mode) | list your own playlists |
 | `enter` (empty, album mode) | search for the artist currently playing |

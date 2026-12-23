@@ -10,19 +10,18 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
-// trackShortcode renders the blog directive line that embeds a track.
-func trackShortcode(id string) string {
-	return "@spotify track " + id
-}
-
-// trackIDFromURI returns the ID of a "spotify:track:<id>" URI, or "" for
-// anything else, such as a local file.
-func trackIDFromURI(uri string) string {
-	id, ok := strings.CutPrefix(uri, "spotify:track:")
-	if !ok {
+// shortcode renders the blog directive line that embeds a Spotify URI
+// ("spotify:<kind>:<id>"), or "" for anything else, such as a local file.
+func shortcode(uri string) string {
+	p := strings.Split(uri, ":")
+	if len(p) != 3 || p[0] != "spotify" || p[2] == "" {
 		return ""
 	}
-	return id
+	switch p[1] {
+	case "track", "album", "artist", "playlist":
+		return "@spotify " + p[1] + " " + p[2]
+	}
+	return ""
 }
 
 func writeClipboard(text string) error {
@@ -42,14 +41,25 @@ func writeClipboard(text string) error {
 	return cmd.Run()
 }
 
-func copyShortcodeCmd(id, name string) tea.Cmd {
+func copyShortcodeCmd(uri, name string) tea.Cmd {
 	return func() tea.Msg {
-		if id == "" {
-			return statusMsg{Text: "no track ID to copy"}
+		line := shortcode(uri)
+		if line == "" {
+			return statusMsg{Text: "nothing to copy"}
 		}
-		if err := writeClipboard(trackShortcode(id)); err != nil {
+		if err := writeClipboard(line); err != nil {
 			return apiErrorMsg{Err: err}
 		}
 		return statusMsg{Text: "copied: " + name}
 	}
+}
+
+// trackIDFromURI returns the ID of a "spotify:track:<id>" URI, or "" for
+// anything else.
+func trackIDFromURI(uri string) string {
+	id, ok := strings.CutPrefix(uri, "spotify:track:")
+	if !ok {
+		return ""
+	}
+	return id
 }
